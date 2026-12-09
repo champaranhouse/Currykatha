@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CurryKatha</title>
+<meta name="theme-color" content="#faf6f0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CurryKatha">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://script.google.com">
+<style>
+:root{--bg:#faf6f0;--surface:#fff;--ink:#231812;--muted:#7d6e63;--accent:#c2410c;--accent2:#9a3412;--tint:rgba(194,65,12,.1);--line:rgba(35,24,18,.09);--font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--navh:64px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+html,body{overscroll-behavior-y:none}
+body{font-family:var(--font);color:var(--ink);background:var(--bg);min-height:100vh;padding-bottom:calc(var(--navh) + 96px + env(safe-area-inset-bottom));overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.ic{width:20px;height:20px;flex:none;display:block}
+.glass{background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 3px rgba(60,30,10,.05)}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+
+/* top app bar */
+.appbar{position:sticky;top:0;z-index:8;background:var(--bg);padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line)}
+.abrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 10px}
+.brand{font-size:22px;font-weight:800;color:var(--accent2);letter-spacing:-.2px}
+.tag{font-size:12.5px;color:var(--muted);margin-top:2px}
+.icbtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.icbtn .ic{width:22px;height:22px}
+.search{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;margin-bottom:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--muted);cursor:text}
+.search:focus-within{border-color:var(--accent)}
+.search input{flex:1;min-width:0;border:0;background:none;padding:0;height:100%;font-size:16px;color:var(--ink);border-radius:0}
+.search input:focus{outline:none}
+
+/* filters */
+#subbar:empty{display:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:rgba(35,24,18,.06);margin:14px 0 4px}
+.seg button{border:0;background:none;color:var(--muted);font-size:14px;font-weight:600;padding:9px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--accent2);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 4px}
+#vtLabel{font-size:12.5px;color:var(--muted)}
+.vt{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.vt button{border:0;background:none;color:var(--ink);font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.vt button.on{color:#fff}
+.vt button.on.veg{background:#1e8e3e}.vt button.on.nonveg{background:#c62828}
+.vt button.on .mk{color:#fff}
+
+/* dish cards: every card is the same size */
+#menu{padding-top:10px}
+.sec{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent2);margin:20px 2px 10px;font-weight:700}
+#menu>.sec:first-child{margin-top:8px}
+.card{display:flex;gap:12px;height:132px;padding:14px;border-radius:16px;margin-bottom:10px;overflow:hidden}
+.card.off{opacity:.55;filter:grayscale(1)}
+.cbody{flex:1;min-width:0;display:flex;flex-direction:column}
+.name{font-size:15.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.name .mk{vertical-align:-2px;margin-right:6px}
+.mk{width:14px;height:14px;border:2px solid;display:inline-grid;place-items:center;border-radius:3px;flex:none}
+.mk::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.veg{color:#1e8e3e}.nonveg{color:#c62828}
+.rt{display:block;font-size:12px;font-weight:600;color:#b45309;margin-top:3px}
+.rt small{color:var(--muted);font-weight:500}.rt.none{color:var(--muted);font-weight:500}
+.desc{font-size:12.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.price{margin-top:auto;font-size:16px;font-weight:700}
+.side{flex:none;width:96px;display:flex;flex-direction:column;justify-content:flex-end}
+.side .add{width:100%;height:38px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.side .add:active,.side .qty button:active,#bar button:active,.go:active,.pay:active{transform:scale(.97)}
+.side .add:disabled{background:rgba(35,24,18,.07);color:var(--muted);font-size:12px;pointer-events:none}
+.qty{display:flex;align-items:center;justify-content:space-between;background:var(--accent);color:#fff;border-radius:12px;font-weight:700}
+.qty button{border:0;background:none;color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.side .qty{height:38px;padding:0 2px}
+.side .qty button{width:32px;height:38px}
+.empty{padding:22px;border-radius:16px;text-align:center;color:var(--muted);margin-top:14px;line-height:1.5}
+.foot{font-size:12px;color:var(--muted);text-align:center;margin:22px 8px 0;line-height:1.5}
+
+/* bottom tab bar: attached to the bottom, solid, rounded top */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(60,30,10,.08)}
+nav button{border:0;background:none;color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0;cursor:pointer;white-space:nowrap;min-width:0}
+nav .ni{width:56px;height:30px;border-radius:999px;display:grid;place-items:center;transition:background .2s}
+nav .ni .ic{width:22px;height:22px}
+nav button.on{color:var(--accent2)}
+nav button.on .ni{background:var(--tint)}
+#bar{position:fixed;left:0;right:0;bottom:calc(var(--navh) + 10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:0 12px;display:none;z-index:9}
+#bar button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;height:54px;background:var(--accent);color:#fff;border:0;border-radius:16px;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(154,52,18,.3)}
+#bar .bl{display:flex;align-items:center;gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(var(--navh) + 80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;line-height:1.4;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40;width:max-content;max-width:88vw;text-align:center}
+#toast.show{opacity:1}
+
+/* full-screen pages */
+#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:calc(6px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));display:none;overscroll-behavior:contain}
+#sheet .wrap{padding:0}
+.back{display:inline-flex;align-items:center;gap:2px;height:44px;margin-left:-8px;padding:0 8px;background:none;border:0;border-radius:12px;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
+.back .ic{width:22px;height:22px}
+.link{display:block;background:none;border:0;color:var(--accent2);font-weight:600;font-size:14px;padding:12px 0;cursor:pointer}
+.link:disabled{color:var(--muted);cursor:default}
+h2{font-size:21px;font-weight:700;margin:8px 0 12px;color:var(--ink)}
+.line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.total{font-weight:700;font-size:17px;border:0;color:var(--accent2)}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--ink);font:inherit;font-size:16px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.go{width:100%;margin-top:20px;background:var(--accent);color:#fff;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.go:disabled{opacity:.6}
+.err{color:#b91c1c;font-size:14px;margin-top:10px;min-height:18px}
+.note{margin-top:16px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.5}
+#done{text-align:center}
+.step{display:flex;align-items:center;gap:12px;padding:10px 0;text-align:left;color:var(--muted)}
+.step i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;flex:none}
+.step.done i{background:#1e8e3e;color:#fff;border-color:#1e8e3e}
+.step.now{color:var(--accent2);font-weight:700}
+.step.now i{border-color:var(--accent);background:var(--accent);color:#fff}
+.hint{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.5}
+.addr{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--surface);font:inherit;color:var(--ink);cursor:pointer;margin-bottom:10px;line-height:1.5}
+.addr.sel{border-color:var(--accent);background:rgba(194,65,12,.06)}
+.addr.add{border-style:dashed;color:var(--accent2);font-weight:700;text-align:center}
+.pay{display:block;width:100%;border-radius:14px;padding:16px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;margin-top:12px}
+.pay.online{background:var(--accent);color:#fff;border:2px solid var(--accent)}
+.pay:disabled{opacity:.6}
+.info{padding:6px 16px;border-radius:16px;text-align:left;margin-bottom:12px}
+.info div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.info div:last-child{border:0}
+.info span{color:var(--muted)}
+.help{text-align:left;margin-top:18px}
+.help a{color:var(--accent2);font-weight:700}
+
+/* account drawer */
+#drawer{position:fixed;inset:0;z-index:30;pointer-events:none}
+.dback{position:absolute;inset:0;background:rgba(35,24,18,.35);opacity:0;transition:opacity .2s}
+.dpanel{position:absolute;top:0;right:0;bottom:0;width:82%;max-width:330px;padding:calc(28px + env(safe-area-inset-top)) 18px 24px;transform:translateX(100%);transition:transform .25s;background:var(--surface);border-radius:24px 0 0 24px;box-shadow:-8px 0 30px rgba(60,30,10,.12)}
+#drawer.open{pointer-events:auto}#drawer.open .dback{opacity:1}#drawer.open .dpanel{transform:none}
+.dh{font-size:22px;font-weight:700;color:var(--ink)}
+.dsub{font-size:13px;color:var(--muted);margin:4px 0 22px;line-height:1.4}
+.dbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:15px;font-weight:600;color:var(--ink);margin-bottom:10px;cursor:pointer}
+.dbtn .chv{margin-left:auto;color:var(--muted)}
+.dbtn.out{color:#b91c1c;margin-top:18px}
+
+/* orders */
+.ocard{padding:0;border-radius:16px;margin-bottom:12px;text-align:left;overflow:hidden}
+.otap{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;padding:14px;cursor:pointer;-webkit-user-select:text;user-select:text}
+.oh{display:flex;justify-content:space-between;align-items:center}
+.oh b{font-size:16px}
+.chip{font-size:12px;font-weight:700;background:var(--tint);color:var(--accent2);padding:3px 10px;border-radius:999px}
+.chip.ok{background:rgba(30,142,62,.12);color:#1e6f36}
+.chip.x{background:rgba(185,28,28,.1);color:#b91c1c}
+.cxl{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 16px;border-radius:16px;background:rgba(185,28,28,.07);border:1px solid rgba(185,28,28,.18);color:#b91c1c;margin-top:4px}
+.cxl .ic{width:24px;height:24px;margin-top:1px}
+.cxl b{display:block;font-size:16px}
+.cxl span{display:block;font-size:13.5px;color:var(--ink);margin-top:3px;line-height:1.45}
+.cxl a{color:var(--accent2);font-weight:700}
+.os{display:block;font-size:13px;color:var(--muted);margin:3px 0 0}
+.oi1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.45;margin-top:8px}
+.ocard.open .oi1{display:none}
+.otot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.otot b{font-size:16px;color:var(--accent2)}
+.rhint{flex:1;font-size:12.5px;color:var(--muted)}
+.rhint .torate,.rhint .rated{color:#b45309;font-weight:700}
+.chev{display:block;width:8px;height:8px;margin:0 4px 3px 0;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+.ocard.open .chev{transform:rotate(225deg);margin-bottom:-3px}
+.ofoot{padding:0 14px 14px;margin-top:-4px}
+.opt{border:1px solid var(--line);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;background:var(--surface);color:var(--ink);cursor:pointer}
+.opt:disabled{pointer-events:none;cursor:not-allowed}
+.trkb{border-color:var(--accent);color:var(--accent2);font-weight:700;padding:7px 22px}
+.odet{padding:6px 14px 14px;border-top:1px solid var(--line)}
+.rh{font-size:12.5px;color:var(--muted);margin:6px 0 2px}
+.dl{padding:8px 0;border-bottom:1px solid var(--line)}
+.dlr{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.dlr.tot{padding-top:10px;font-weight:700;font-size:16px;color:var(--accent2)}
+.srow{display:flex;align-items:center;gap:8px;margin:2px 0 0 -3px}
+.st{border:0;background:none;font-size:25px;line-height:1;color:#d6c9b8;cursor:pointer;padding:4px 3px}
+.st.on{color:#f59e0b}
+.rok{font-size:12px;color:var(--muted)}
+.ccol{margin-top:14px}
+.cform textarea{resize:none}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.chint{font-size:12px;color:var(--muted);line-height:1.35}
+.crow .opt{flex:none}
+.cstat{font-size:13px;color:var(--muted);margin-top:6px}.cstat:empty{display:none}
+.cmt .cl{display:block;font-size:12px;color:var(--muted)}
+.cmt p{margin-top:3px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ometa{margin-top:14px;font-size:13px}
+.ometa div{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--line)}
+.ometa span{color:var(--muted);flex:none}
+.ometa b{font-weight:600;text-align:right}
+.go.sm{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:13px;font-size:15px}
+.go.sm svg{width:16px;height:16px}
+.odet .err{margin-top:8px;min-height:0}.odet .err:empty{display:none}
+.rt2{font-weight:700;color:var(--accent2);margin-bottom:2px}
+#rateWrap .rate{text-align:left}
+.line.cl{align-items:center;gap:10px}
+.cl .cn{flex:1;min-width:0;overflow-wrap:anywhere}
+.cl .qty{flex:none;padding:2px 4px;gap:4px;font-size:15px}
+.cl .qty button{width:30px;height:30px;font-size:20px;line-height:1}
+.cl .qty b{min-width:20px;text-align:center}
+.cl .ca{flex:none;min-width:60px;text-align:right}
+.sk{height:104px;border-radius:16px;margin-bottom:12px;background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,1),rgba(255,255,255,.5));background-size:200% 100%;animation:sk 1.3s ease-in-out infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}.chev,.dpanel,.dback{transition:none}}
+.arow{position:relative;margin-bottom:10px}
+.arow .addr{margin-bottom:0;padding-right:92px}
+.aedit{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--accent2);font:inherit;font-weight:700;font-size:12px;line-height:1;padding:6px 11px 6px 9px;cursor:pointer}
+.aedit svg{width:13px;height:13px;flex:none}
+</style>
+</head>
+<body>
+<header class="appbar"><div class="wrap">
+  <div class="abrow">
+    <div><div class="brand">CurryKatha</div><div class="tag">Desi flavours. Homely food. Made with love.</div></div>
+    <button class="icbtn" id="acct" aria-label="Account menu" data-ic="user"></button>
+  </div>
+  <label class="search"><span data-ic="search"></span><input id="q" type="search" placeholder="Search dishes" autocomplete="off" aria-label="Search dishes"></label>
+</div></header>
+
+<main class="wrap">
+  <div id="subbar"></div>
+  <div class="vrow" id="vbar">
+    <span id="vtLabel"></span>
+    <div class="vt" id="vt"><button class="veg" data-v="veg"><i class="mk veg"></i>Veg</button><button class="nonveg" data-v="nonveg"><i class="mk nonveg"></i>Non-veg</button></div>
+  </div>
+  <div id="menu"></div>
+  <p class="foot">Online menu prices are subject to platform charges and applicable taxes. Availability subject to daily preparation.</p>
+</main>
+
+<div id="bar"><button id="viewCart"><span class="bl"><span data-ic="bag"></span><span id="barCount"></span></span><span id="barTotal"></span></button></div>
+<nav id="nav">
+  <button data-tab="home"><span class="ni" data-ic="home"></span>Home</button>
+  <button data-tab="snacks"><span class="ni" data-ic="fries"></span>Snacks</button>
+  <button data-tab="dessbev"><span class="ni" data-ic="cup"></span>Sweets &amp; Drinks</button>
+  <button data-tab="specials"><span class="ni" data-ic="tag"></span>Special Offers</button>
+</nav>
+<div id="toast" role="status"></div>
+<div id="drawer"><div class="dback" id="dback"></div><aside class="dpanel" id="dpanel"></aside></div>
+
+<div id="sheet"><div class="wrap">
+  <div id="checkout">
+    <button class="back" id="closeSheet" data-ic="back">Back to menu</button>
+    <h2 id="coTitle">Your order</h2>
+    <div id="lines"></div>
+    <div id="phoneStep1">
+      <h2 id="phTitle" style="margin-top:24px">Your phone number</h2>
+      <p class="hint">We will send an OTP to confirm your number. You will stay logged in on this device.</p>
+      <input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit mobile number">
+      <button class="go" id="sendOtp">Send OTP</button>
+    </div>
+    <div id="phoneStep2" style="display:none">
+      <label for="otp">Enter the 6-digit OTP sent to <b id="otpTo"></b></label>
+      <input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      <button class="go" id="verify">Verify OTP</button>
+      <button class="link" id="resend" disabled>Resend OTP</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+  <div id="newuser" style="display:none">
+    <button class="back" onclick="closeT()" data-ic="back">Back to menu</button>
+    <h2 id="nuTitle">Delivery details</h2>
+    <div id="nuNameWrap"><label for="nuName">Name</label><input id="nuName" autocomplete="name"></div>
+    <div class="row"><div><label for="nuFlat">Flat no.</label><input id="nuFlat"></div><div><label for="nuWing">Wing</label><input id="nuWing"></div></div>
+    <label for="nuSoc">Society</label><input id="nuSoc">
+    <div class="err" id="err2"></div>
+    <button class="go" id="newGo">Review order</button>
+  </div>
+  <div id="addresses" style="display:none">
+    <button class="back" onclick="closeT()" data-ic="back">Back to menu</button>
+    <h2 id="adTitle">Choose delivery address</h2>
+    <div id="addrList"></div>
+    <div class="err" id="err3"></div>
+    <button class="go" id="addrGo" disabled>Review order</button>
+  </div>
+  <div id="addaddr" style="display:none">
+    <button class="back" id="addBack" data-ic="back">Back</button>
+    <h2 id="adrTitle">Add new address</h2>
+    <div class="row"><div><label for="adFlat">Flat no.</label><input id="adFlat"></div><div><label for="adWing">Wing</label><input id="adWing"></div></div>
+    <label for="adSoc">Society</label><input id="adSoc">
+    <div class="err" id="err4"></div>
+    <button class="go" id="addGo">Confirm address</button>
+  </div>
+  <div id="review" style="display:none">
+    <button class="back" id="revBack" data-ic="back">Change address</button>
+    <h2>Review your order</h2>
+    <div id="revLines"></div>
+    <h2 style="margin-top:22px">Delivering to</h2>
+    <div id="revInfo" style="line-height:1.6"></div>
+    <label for="note">Note for the kitchen (optional)</label><textarea id="note" rows="2"></textarea>
+    <div class="err" id="err5"></div>
+    <button class="pay online" id="payCod">Pay on Delivery</button>
+  </div>
+  <div id="history" style="display:none">
+    <button class="back" onclick="closeT()" data-ic="back">Back to menu</button>
+    <h2>Orders</h2>
+    <div id="histList"></div>
+  </div>
+  <div id="done" style="display:none">
+    <div style="text-align:left"><button class="back" onclick="closeT()" data-ic="back">Back to menu</button></div>
+    <h2 id="hello"></h2>
+    <p id="doneSub" style="margin:0 0 16px;color:var(--muted)"></p>
+    <div class="info glass" id="info"></div>
+    <div id="steps"></div>
+    <div class="note glass" id="rateWrap" style="display:none"></div>
+    <div class="note glass help">For cancellation, refunds and complaints, call <a href="tel:9423311908">9423311908</a> within 10 minutes of placing your order.</div>
+  </div>
+</div></div>
+
+<script>
+const ORDER_URL="https://script.google.com/macros/s/AKfycbyLG6eQL4soz_gnF35ZqMDClck5dizanmLZr9U81zM60Q5yTwjG55O-b6coQ3Bvdfq5fg/exec";
+const CATS=["Main Course","Snacks","Desserts","Beverages","Combos","Thalis"];
+const SUBS={dessbev:["Desserts","Beverages"],specials:["Combos","Thalis"]};
+const STEPS=["Placed","Confirmed","Being prepared","Out for delivery","Served"];
+const SUB={"Placed":"Your order is placed. We will confirm it shortly.","Confirmed":"Your order is confirmed.","Being prepared":"Your food is being prepared.","Out for delivery":"Your food is on its way.","Served":"Delivered. Enjoy your meal!","Cancelled":"This order has been cancelled."};
+const isX=s=>String(s||"").trim().toLowerCase()==="cancelled";
+const warm=()=>fetch(ORDER_URL+"?action=ping&t="+Date.now(),{cache:"no-store"}).catch(()=>{});   // wakes the server before a slow step
+const SEED=[["Main Course", "Champaran Handi Chicken", "2 pcs", false, 199], ["Main Course", "Chicken Masala", "2 pcs", false, 189], ["Main Course", "Egg Masala", "2 eggs", false, 119], ["Main Course", "Paneer Masala", "", true, 179], ["Main Course", "Paneer Chilli Gravy", "", true, 199], ["Main Course", "Paneer Butter Masala", "", true, 199], ["Main Course", "Chicken Butter Masala", "2 pcs", false, 219], ["Main Course", "Chicken Chilli Gravy", "2 pcs", false, 219], ["Main Course", "Mushroom Masala", "", true, 179], ["Main Course", "Paneer Handi", "", true, 199], ["Snacks", "Plain Maggi", "", true, 59], ["Snacks", "Veg Maggi", "", true, 69], ["Snacks", "Masala Maggi", "", true, 69], ["Snacks", "Cheese Maggi", "", true, 89], ["Snacks", "Peri Peri Cheese Maggi", "", true, 109], ["Snacks", "French Fries", "", true, 99], ["Snacks", "Peri Peri Fries", "", true, 109], ["Snacks", "Cheese Fries", "", true, 129], ["Snacks", "Chilli Potato Dry", "", true, 149], ["Snacks", "Honey Chilli Potato Dry", "", true, 159], ["Snacks", "Chilli Chicken Dry", "", false, 199], ["Snacks", "Potato Smilies", "", true, 99], ["Snacks", "Bread Pizza", "", true, 109], ["Snacks", "Pav Bhaji", "", true, 129], ["Snacks", "Egg Bhurji Pav", "", false, 119], ["Snacks", "Chicken Sekua Dry", "", false, 219], ["Desserts", "Gajar Halwa", "100 g", true, 89], ["Desserts", "Gulab Jamun", "2 pcs", true, 59], ["Beverages", "Cold Coffee", "", true, 99], ["Beverages", "Cold Drinks", "250 ml", true, 20], ["Beverages", "Water Bottle", "", true, 20], ["Combos", "Veg Maggi + Cold Coffee", "", true, 149], ["Combos", "Chicken Masala + 2 Roti", "Chicken Masala (2 pcs) + 2 roti", false, 199], ["Combos", "Egg Masala + 2 Roti", "Egg Masala (2 eggs) + 2 roti", false, 139], ["Combos", "Paneer Masala + 2 Roti", "", true, 189], ["Combos", "Paneer Handi + 2 Roti", "", true, 209], ["Thalis", "Egg Masala Thali", "3 roti + rice + 2 eggs masala + salad", false, 189], ["Thalis", "Chicken Masala Thali", "3 roti + rice + 3 chicken pieces + salad", false, 269], ["Thalis", "Chicken Handi Thali", "3 roti + rice + 3 chicken pieces + salad", false, 329], ["Thalis", "Mutton Handi Thali", "3 roti + rice + 4 mutton pieces + salad", false, 479]];   // first paint only; the live menu replaces it a moment later
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const msg=(x,d)=>typeof x==="string"?x:d;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ---------- outlined icons ---------- */
+const ICONS={
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/>',
+  fries:'<path d="M5.5 10h13l-1.6 10.2a1 1 0 0 1-1 .8H8.1a1 1 0 0 1-1-.8z"/><path d="M8 10V5M11 10V3.5M14 10V4.5M17 10V6"/>',
+  cup:'<path d="M6 9h12l-1.3 11.1a1 1 0 0 1-1 .9H8.3a1 1 0 0 1-1-.9z"/><path d="M4.5 9h15"/><path d="m12.5 9 2-6h3"/>',
+  tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.9-6 7.5-6s6.7 2.4 7.5 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  back:'<path d="m15 18-6-6 6-6"/>',
+  next:'<path d="m9 6 6 6-6 6"/>',
+  bag:'<path d="M5.5 8h13l-1 12.1a1 1 0 0 1-1 .9h-9a1 1 0 0 1-1-.9z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  receipt:'<path d="M6 3h12v18l-2.5-1.5L13 21l-2-1.5L9 21l-2.5-1.5L6 21z"/><path d="M9.5 8h5M9.5 12h5"/>',
+  pin:'<path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  logout:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="m9 16-4-4 4-4"/><path d="M5 12h10"/>',
+  x:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'
+};
+const icon=n=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>';
+document.querySelectorAll("[data-ic]").forEach(el=>el.insertAdjacentHTML("afterbegin",icon(el.dataset.ic)));
+let toastT; function toast(t){const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),3200)}
+
+let MENU=ls.get("menuCache");
+if(!Array.isArray(MENU)||!MENU.length) MENU=SEED.map(s=>({cat:s[0],name:s[1],desc:s[2],veg:s[3],opts:[["",s[4]]],avail:true,rating:0,count:0}));
+let tab="home",vf="",poll,A=ls.get("ck_auth");
+const sub={dessbev:"Desserts",specials:"Combos"}, cart={}, ORD={}, S={phone:"",token:"",customer:null,addr:null,items:[],mode:"checkout",edit:-1};
+if(A&&A.token){S.phone=A.phone;S.token=A.token}
+
+/* ---------- cart survives a page refresh ---------- */
+(()=>{const c=ls.get("ck_cart"); if(c&&typeof c==="object") Object.values(c).forEach(x=>{
+  const q=Math.floor(Number(x&&x.qty)), p=Number(x&&x.price);
+  if(x&&x.name&&q>=1&&q<=50&&p>0) cart[String(x.name)]={name:String(x.name),price:p,qty:q};
+})})();
+const saveCart=()=>ls.set("ck_cart",cart);
+
+/* ---------- menu ---------- */
+let menuBusy=false, menuSig="";
+async function loadMenu(){
+  if(menuBusy) return; menuBusy=true;
+  try{
+    const d=await (await fetch(ORDER_URL+"?action=menu&t="+Date.now(),{cache:"no-store"})).json();
+    if(!Array.isArray(d.menu)||!d.menu.length) return;
+    const sig=JSON.stringify(d.menu); if(sig===menuSig) return;   // nothing changed: do not redraw
+    menuSig=sig; MENU=d.menu; ls.set("menuCache",MENU);
+    let gone=0;
+    Object.keys(cart).forEach(k=>{const i=MENU.find(m=>m.name===k); if(!i||!i.avail){delete cart[k];gone++} else cart[k].price=i.opts[0][1]});   // keep cart prices in step with the menu
+    if(gone) toast(gone===1?"1 item in your cart is no longer available and was removed.":gone+" items in your cart are no longer available and were removed.");
+    render();
+  }catch(e){} finally{menuBusy=false}
+}
+function card(i,idx){
+  const q=cart[i.name]?.qty||0, off=!i.avail;
+  const rt=i.count>0?'<span class="rt">★ '+Number(i.rating).toFixed(1)+' <small>('+i.count+')</small></span>':'<span class="rt none">No ratings yet</span>';
+  const ctl=off?'<button class="add" disabled>Unavailable</button>':q?'<div class="qty"><button data-dec="'+idx+'" aria-label="Remove one">&minus;</button><b>'+q+'</b><button data-inc="'+idx+'" aria-label="Add one">+</button></div>':'<button class="add" data-inc="'+idx+'">Add</button>';
+  return '<div class="card glass'+(off?' off':'')+'"><div class="cbody"><div class="name"><span class="mk '+(i.veg?'veg':'nonveg')+'"></span>'+esc(i.name)+'</div>'+rt+(i.desc?'<div class="desc">'+esc(i.desc)+'</div>':'')+'<div class="price">₹'+i.opts[0][1]+'</div></div><div class="side">'+ctl+'</div></div>';
+}
+// available first, then higher rating, then more ratings, then menu order
+const cmp=(a,b)=>(b[0].avail-a[0].avail)||(b[0].rating-a[0].rating)||(b[0].count-a[0].count)||(a[1]-b[1]);
+function render(){
+  const q=$("q").value.trim().toLowerCase(), showV=!!q||tab!=="dessbev";
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab&&!q));
+  const subs=!q&&SUBS[tab];
+  $("subbar").innerHTML=subs?'<div class="seg">'+subs.map(s=>'<button class="'+(sub[tab]===s?'on':'')+'" data-sub="'+s+'">'+s+'</button>').join("")+'</div>':"";
+  $("vbar").style.display=showV?"flex":"none";
+  document.querySelectorAll("#vt button").forEach(b=>b.classList.toggle("on",b.dataset.v===vf));
+  $("vtLabel").textContent=vf==="veg"?"Showing veg only":vf==="nonveg"?"Showing non-veg only":"Showing all dishes";
+  const cats=q||tab==="home"?CATS:tab==="snacks"?["Snacks"]:[sub[tab]];
+  let html="";
+  cats.forEach(c=>{
+    const items=MENU.map((i,idx)=>[i,idx]).filter(([i])=>i.cat===c&&(!q||(i.name+" "+i.desc).toLowerCase().includes(q))&&(!showV||!vf||(vf==="veg")===i.veg)).sort(cmp);
+    if(items.length) html+=(q||tab==="home"?'<div class="sec">'+c+'</div>':"")+items.map(([i,idx])=>card(i,idx)).join("");
+  });
+  $("menu").innerHTML=html||'<div class="empty glass">'+(q?"No dishes match your search.":"No dishes here yet.")+'</div>';
+  const its=Object.values(cart), n=its.reduce((s,x)=>s+x.qty,0), t=its.reduce((s,x)=>s+x.qty*x.price,0);
+  $("bar").style.display=n?"block":"none";
+  $("barCount").textContent=n+(n===1?" item":" items"); $("barTotal").textContent="₹"+t+"  ·  View cart";
+  saveCart();
+}
+function change(idx,d){
+  const i=MENU[idx]; if(!i||!i.avail) return;
+  const cur=cart[i.name]||{name:i.name,price:i.opts[0][1],qty:0};
+  cur.qty=Math.min(50,cur.qty+d); if(cur.qty<=0) delete cart[i.name]; else cart[i.name]=cur;
+  render();
+}
+$("menu").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b||b.disabled) return;
+  if(b.dataset.inc!==undefined) change(+b.dataset.inc,1); else if(b.dataset.dec!==undefined) change(+b.dataset.dec,-1);
+});
+$("nav").onclick=e=>{const b=e.target.closest("button"); if(!b) return; const t=b.dataset.tab;
+  if(t===tab){ $("q").value=""; render(); window.scrollTo(0,0); return }
+  nav(()=>{closeDrawerDom(); hideSheet(); tab=t; $("q").value=""; render(); window.scrollTo(0,0)});
+};
+$("subbar").onclick=e=>{const b=e.target.closest("button"); if(!b) return; sub[tab]=b.dataset.sub; render()};
+$("vt").onclick=e=>{const b=e.target.closest("button"); if(!b) return; vf=vf===b.dataset.v?"":b.dataset.v; render()};
+$("q").oninput=render;
+
+/* ---------- account drawer ---------- */
+function renderDrawer(){
+  const row=(d,ic,t,out)=>'<button class="dbtn'+(out?' out':'')+'" data-d="'+d+'">'+icon(ic)+'<span>'+t+'</span>'+(out?'':'<span class="chv">'+icon("next")+'</span>')+'</button>';
+  $("dpanel").innerHTML=A&&A.name
+    ?'<div class="dh">Hey, '+esc(A.name)+'</div><div class="dsub">+91 '+esc(A.phone)+'</div>'+row("history","receipt","Orders")+row("addrs","pin","Saved addresses")+row("logout","logout","Log out",true)
+    :'<div class="dh">Hey there</div><div class="dsub">Log in or sign up to track your orders, see your history, save addresses and rate dishes.</div>'+row("login","phone","Log in / Sign up with phone");
+}
+function showDrawerNow(){hideSheet();renderDrawer();drawerOn=true;$("drawer").classList.add("open");prefetchOrders()}   // warm the Orders list while the menu is open
+function openDrawer(){ if(!drawerOn) nav(showDrawerNow) }
+function closeDrawer(){ if(drawerOn) window.history.back() }
+$("acct").onclick=openDrawer; $("dback").onclick=closeDrawer;
+$("dpanel").onclick=async e=>{
+  const b=e.target.closest("button"); if(!b) return; const a=b.dataset.d;
+  if(a==="logout"){ try{api({action:"logout",phone:S.phone,token:S.token}).catch(()=>{})}catch(x){} logoutLocal(); closeDrawer(); return }
+  closeDrawerDom();   // the drawer's history entry is replaced by the page that opens next
+  if(a==="login") loginFromDrawer();
+  else if(a==="history") showHistory("replace");
+  else if(a==="addrs") manageAddrs("replace");
+};
+async function loginFromDrawer(){
+  if(S.token&&!S.customer&&await loadMe()==="net") return toast("Could not reach the kitchen. Check your internet and try again.");
+  if(S.token){ S.mode="login"; return afterVerify(true) }   // number already verified on this device: no second OTP
+  startLogin("replace");
+}
+function logoutLocal(){A=null;ls.del("ck_auth");ls.del("ordCache");ORDERS=[];ordSig="";OPEN.id=null;S.phone=S.token="";S.customer=null}
+// Checks the saved login. Returns "ok" (still logged in; customer may be null if the account is not created yet), "lost" or "net"
+let meP=null;
+function loadMe(){
+  return meP||(meP=(async()=>{
+    for(let k=0;k<2;k++){
+      try{
+        const d=await api({action:"me",phone:S.phone,token:S.token});
+        if(d.ok){ S.customer=d.customer||null; if(d.customer&&A){A.name=d.customer.name;ls.set("ck_auth",A)} if(d.customer) prefetchOrders(); return "ok" }
+        logoutLocal(); return "lost";
+      }catch(e){}
+    }
+    return "net";
+  })().finally(()=>{meP=null}));
+}
+
+/* ---------- sheet panes ---------- */
+/* Phone Back button: every page we open is a history entry, so Back goes one page back instead of leaving the site */
+const NAV=[]; let cur=0, sheetBase=0, drawerOn=false, trackGen=0;
+try{window.history.replaceState({ck:0},"")}catch(e){}
+function nav(fn,mode){
+  fn();
+  if(mode==="replace"&&cur>0){ NAV[cur-1]=fn; try{window.history.replaceState({ck:cur},"")}catch(e){} }
+  else{ NAV.length=cur; NAV.push(fn); cur++; try{window.history.pushState({ck:cur},"")}catch(e){} }
+}
+window.addEventListener("popstate",e=>{
+  const d=(e.state&&e.state.ck)||0; cur=d;
+  const fn=d>0?NAV[d-1]:null;
+  if(fn&&fn.skip){ window.history.back(); return }
+  if(fn) fn(); else baseView();
+});
+function baseView(){closeDrawerDom();hideSheet();tab="home";$("q").value="";render();window.scrollTo(0,0)}
+let pollNow=null;
+function stopPoll(){trackGen++;clearTimeout(poll);pollNow=null}
+function closeDrawerDom(){drawerOn=false;$("drawer").classList.remove("open")}
+function hideSheet(){const was=$("sheet").style.display==="block";stopPoll();$("sheet").style.display="none";if(was)loadMenu()}   // refresh ratings/availability as soon as the menu is back
+function showSheet(n){["checkout","newuser","addresses","addaddr","review","history","done"].forEach(x=>$(x).style.display=x===n?"block":"none");$("sheet").style.display="block";$("sheet").scrollTop=0}
+function pane(n,mode,re){
+  if($("sheet").style.display!=="block") sheetBase=(mode==="replace"&&cur>0)?cur-1:cur;
+  nav(()=>{closeDrawerDom(); if(n!=="done") stopPoll(); showSheet(n); if(re) re()},mode);
+}
+function closeT(){
+  if(cur>sheetBase){ window.history.go(sheetBase-cur); setTimeout(()=>{ if($("sheet").style.display==="block") hideSheet() },500) }
+  else hideSheet();
+}
+const total=()=>Object.values(cart).reduce((s,x)=>s+x.qty*x.price,0);
+function lines(el){
+  $(el).innerHTML=Object.values(cart).map(x=>{const n=esc(x.name);
+    return '<div class="line cl"><span class="cn">'+n+'</span><span class="qty"><button data-q="-1" data-n="'+n+'" aria-label="Remove one '+n+'">&minus;</button><b>'+x.qty+'</b><button data-q="1" data-n="'+n+'" aria-label="Add one '+n+'">+</button></span><span class="ca">₹'+x.qty*x.price+'</span></div>'}).join("")+'<div class="line total"><span>Total</span><span>₹'+total()+'</span></div>';
+}
+function cartEdit(e){   // + / - on the cart and review pages
+  const b=e.target.closest("[data-q]"); if(!b) return;
+  const it=cart[b.dataset.n]; if(!it) return;
+  it.qty=Math.min(50,it.qty+(+b.dataset.q)); if(it.qty<=0) delete cart[b.dataset.n];
+  reqId=null; render();
+  if(!Object.keys(cart).length) return closeT();   // nothing left: back to the menu
+  S.items=Object.values(cart).map(x=>({item:x.name,qty:x.qty}));
+  lines("lines"); lines("revLines");
+}
+$("lines").addEventListener("click",cartEdit); $("revLines").addEventListener("click",cartEdit);
+async function api(body){const r=await fetch(ORDER_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});return r.json()}
+const authBody=x=>Object.assign({phone:S.phone,token:S.token},x);
+function sessionLost(x){ if(/Session expired/i.test(String(x))){ logoutLocal(); return true } return false }
+
+function startPhone(title,mode){
+  $("coTitle").textContent=title; $("lines").style.display=S.mode==="login"?"none":"block"; $("phTitle").style.marginTop=S.mode==="login"?"6px":"24px";
+  $("phoneStep1").style.display="block"; $("phoneStep2").style.display="none"; $("err").textContent=""; $("sendOtp").disabled=false; pane("checkout",mode);
+  warm();   // wake the server while they type their number
+}
+let cartBusy=false;
+$("viewCart").onclick=async()=>{
+  if(cartBusy) return;
+  S.mode="checkout"; lines("lines");
+  if(S.token&&!S.customer){   // logged in (or number already verified) on this device: check it, never ask for a second OTP
+    cartBusy=true; $("barTotal").textContent="Loading…";
+    const r=await loadMe(); cartBusy=false; render();
+    if(r==="net") return toast("Could not reach the kitchen. Check your internet and try again.");
+  }
+  if(S.token) return afterVerify();
+  startPhone("Your order");
+};
+$("closeSheet").onclick=closeT;
+
+/* ---- phone + OTP ---- */
+// The OTP box opens straight away while the SMS is being sent, so the customer is not left staring at a button
+let otpIv=null;
+async function sendOtp(){
+  const e=$("err"); e.textContent=""; const ph=$("phone").value.trim();
+  if(!/^[6-9]\d{9}$/.test(ph)) return e.textContent="Enter a valid 10-digit phone number.";
+  $("sendOtp").disabled=true; $("resend").disabled=true; clearInterval(otpIv);
+  S.phone=ph; $("otpTo").textContent=ph; $("phoneStep1").style.display="none"; $("phoneStep2").style.display="block";
+  $("otp").value=""; $("resend").textContent="Sending OTP…"; try{$("otp").focus()}catch(x){}
+  try{
+    const d=await api({action:"otp",phone:ph});
+    if(!d.ok) throw d.error||"Could not send OTP.";
+    let t=30; $("resend").textContent="OTP sent. Resend in 30s";
+    otpIv=setInterval(()=>{ t--; if(t>0){$("resend").textContent="OTP sent. Resend in "+t+"s"} else {$("resend").textContent="Didn’t get it? Resend OTP";$("resend").disabled=false;clearInterval(otpIv)} },1000);
+  }catch(x){
+    $("phoneStep2").style.display="none"; $("phoneStep1").style.display="block";
+    e.textContent=msg(x,"Could not send OTP. Please try again."); $("sendOtp").disabled=false; $("resend").disabled=false;
+  }
+}
+$("sendOtp").onclick=sendOtp; $("resend").onclick=sendOtp;
+$("verify").onclick=async()=>{
+  const e=$("err"); e.textContent=""; const otp=$("otp").value.trim();
+  if(!/^\d{6}$/.test(otp)) return e.textContent="Enter the 6-digit OTP.";
+  $("verify").disabled=true; $("verify").textContent="Verifying…";
+  try{
+    const d=await api({action:"verify",phone:S.phone,otp:otp});
+    if(!d.ok) throw d.error||"Wrong OTP.";
+    S.token=d.token; S.customer=d.customer;
+    // remember the verified number on this device, even before a new customer finishes creating the account
+    A=d.persist?{phone:S.phone,token:d.token,name:d.customer.name}:{phone:S.phone,token:d.token}; ls.set("ck_auth",A);
+    afterVerify(true);
+  }catch(x){ e.textContent=msg(x,"Could not verify. Please try again.") }
+  $("verify").disabled=false; $("verify").textContent="Verify OTP";
+};
+function afterVerify(fromOtp){
+  const m=fromOtp?"replace":undefined;   // after the OTP page, replace it so Back does not return to it
+  if(S.mode==="login"){
+    if(S.customer) return nav(showDrawerNow,"replace");
+    // new number: create the account (name + first address) right here
+    $("nuTitle").textContent="Create your account"; $("newGo").textContent="Create account";
+    $("nuNameWrap").style.display="block"; $("err2").textContent=""; return pane("newuser",m);
+  }
+  if(S.customer&&S.customer.addresses.length) return showAddresses(m);
+  $("nuTitle").textContent="Delivery details"; $("newGo").textContent="Review order";
+  $("nuNameWrap").style.display=S.customer?"none":"block"; $("err2").textContent=""; pane("newuser",m);
+}
+
+/* ---- new customer / saved addresses ---- */
+$("newGo").onclick=async()=>{
+  const e=$("err2"), v=id=>$(id).value.trim(); e.textContent="";
+  if(!S.customer&&!v("nuName")) return e.textContent="Please enter your name.";
+  if(!v("nuFlat")||!v("nuWing")||!v("nuSoc")) return e.textContent="Please fill in flat no., wing and society.";
+  const a={flat:v("nuFlat"),wing:v("nuWing"),society:v("nuSoc")};
+  $("newGo").disabled=true;
+  try{
+    const d=await api(authBody({action:"saveCustomer",name:v("nuName"),address:a}));
+    if(!d.ok) throw d.error||"Something went wrong.";
+    S.customer=d.customer; S.addr=a;
+    if(d.token){S.token=d.token;A={phone:S.phone,token:d.token,name:d.customer.name};ls.set("ck_auth",A)}
+    if(S.mode==="login") nav(showDrawerNow,"replace"); else showReview();
+  }catch(x){ e.textContent=msg(x,"Something went wrong. Please try again."); sessionLost(x) }
+  $("newGo").disabled=false;
+};
+const PENCIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+function renderAddrs(){
+  const manage=S.mode==="addrs";
+  S.addr=null; $("addrGo").disabled=true; $("addrGo").style.display=manage?"none":"block"; $("err3").textContent="";
+  $("adTitle").textContent=manage?"Saved addresses":"Choose delivery address";
+  $("addrList").innerHTML=S.customer.addresses.map((a,i)=>'<div class="arow"><button class="addr" data-i="'+i+'"'+(manage?' style="cursor:default"':'')+'><b>Flat '+esc(a.flat)+', Wing '+esc(a.wing)+'</b><br>'+esc(a.society)+'</button><button class="aedit" data-e="'+i+'" aria-label="Edit address">'+PENCIL+'Edit</button></div>').join("")+'<button class="addr add" data-add="1">+ Add new address</button>';
+}
+function showAddresses(mode){ pane("addresses",mode,renderAddrs) }
+async function manageAddrs(mode){
+  if(!S.token) return startLogin(mode);
+  if(!S.customer) await loadMe();
+  if(!S.token) return startLogin(mode);
+  S.mode="addrs";
+  if(!S.customer) return pane("addresses",mode,()=>{$("adTitle").textContent="Saved addresses";$("addrGo").style.display="none";$("addrList").innerHTML='<div class="empty glass">Could not load your addresses. Please try again.</div>'});
+  showAddresses(mode);
+}
+function openAddrForm(){
+  const a=S.edit>=0?S.customer.addresses[S.edit]:{flat:"",wing:"",society:""};
+  $("adFlat").value=a.flat; $("adWing").value=a.wing; $("adSoc").value=a.society; $("err4").textContent="";
+  $("adrTitle").textContent=S.edit>=0?"Edit address":"Add new address"; $("addGo").textContent=S.edit>=0?"Save changes":"Confirm address";
+  pane("addaddr");
+}
+$("addrList").onclick=e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.add){ S.edit=-1; return openAddrForm() }
+  if(b.dataset.e!==undefined){ S.edit=+b.dataset.e; return openAddrForm() }
+  if(S.mode==="addrs") return;
+  S.addr=S.customer.addresses[+b.dataset.i];
+  document.querySelectorAll("#addrList .addr").forEach(x=>x.classList.toggle("sel",x===b)); $("addrGo").disabled=false;
+};
+$("addrGo").onclick=()=>showReview(); $("addBack").onclick=()=>window.history.back();
+$("addGo").onclick=async()=>{
+  const e=$("err4"), v=id=>$(id).value.trim(); e.textContent="";
+  if(!v("adFlat")||!v("adWing")||!v("adSoc")) return e.textContent="Please fill in flat no., wing and society.";
+  const adr={flat:v("adFlat"),wing:v("adWing"),society:v("adSoc")};
+  $("addGo").disabled=true;
+  try{
+    const d=await api(authBody(S.edit>=0?{action:"updateAddress",index:S.edit,address:adr}:{action:"saveCustomer",address:adr}));
+    if(!d.ok) throw d.error||"Something went wrong.";
+    S.customer=d.customer; window.history.back();   // back to the address list, which redraws with the change
+  }catch(x){ e.textContent=msg(x,"Something went wrong. Please try again."); sessionLost(x) }
+  $("addGo").disabled=false;
+};
+
+/* ---- review + pay on delivery ---- */
+function showReview(){
+  S.items=Object.values(cart).map(x=>({item:x.name,qty:x.qty}));
+  lines("revLines");
+  $("revInfo").innerHTML='<b>'+esc(S.customer.name)+'</b><br>Flat '+esc(S.addr.flat)+', Wing '+esc(S.addr.wing)+'<br>'+esc(S.addr.society)+'<br>Phone: '+esc(S.phone);
+  $("err5").textContent=""; $("payCod").disabled=false; $("payCod").textContent="Pay on Delivery"; pane("review");
+  fetch(ORDER_URL+"?action=ping&t="+Date.now(),{cache:"no-store"}).catch(()=>{});   // wake the server while the customer reads the review page
+}
+$("revBack").onclick=()=>window.history.back();
+let PLACING=false, placeCur=-1, reqId=null;
+const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2)}};
+function showPlacing(){   // the status page opens at once; the order id fills in when the server answers
+  pane("done",undefined,()=>{
+    stopPoll(); resetTrack("Sending your order to the kitchen. This takes a few seconds.");
+    $("hello").textContent="Placing your order…";
+    $("steps").innerHTML=STEPS.map(x=>'<div class="step"><i></i>'+x+'</div>').join("");
+    $("done").querySelector(".back").style.visibility="hidden";
+  });
+  placeCur=cur;
+}
+$("payCod").onclick=async()=>{
+  if(PLACING) return; PLACING=true;
+  const btn=$("payCod"); btn.disabled=true; btn.textContent="Placing your order…"; $("err5").textContent="";
+  reqId=reqId||uid();   // the server ignores a repeat of the same request, so a retry can never create a second order
+  showPlacing();
+  try{
+    const d=await api(authBody({action:"place",address:S.addr,note:$("note").value.trim(),items:S.items,reqId:reqId}));
+    if(!d.ok) throw d.error||"Could not place the order.";
+    reqId=null; Object.keys(cart).forEach(k=>delete cart[k]); $("note").value=""; render();
+    const now=new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+    showTrack(d.orderId,cur===placeCur?"replace":undefined,{id:d.orderId,name:S.customer.name,status:"Placed",time:now,dishes:[]});   // live status follows
+    for(let k=sheetBase;k<cur-1;k++) NAV[k]=Object.assign(()=>{},{skip:true});   // Back from the status page goes to the menu, not into checkout
+  }catch(x){
+    $("err5").textContent=msg(x,"Could not place the order. Please try again."); sessionLost(x);
+    if(cur===placeCur) window.history.back();   // back to the review page, where the message is
+  }
+  PLACING=false; btn.disabled=false; btn.textContent="Pay on Delivery";
+};
+
+/* ---------- orders: list, summary, ratings, comments, invoice ---------- */
+const OPEN={id:null}, DRAFT={};
+let ORDERS=[], ordSig="", lastPre=0;
+const money=n=>"₹"+Number(n).toLocaleString("en-IN");
+const SKEL='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+
+function starsHTML(d,i){
+  return '<span class="stars" data-i="'+i+'">'+[1,2,3,4,5].map(n=>'<button class="st'+(n<=d.stars?' on':'')+'" data-s="'+n+'" aria-label="Rate '+n+(n>1?' stars':' star')+'">★</button>').join("")+'</span><span class="rok" role="status"></span>';
+}
+function dishRows(o,p){
+  return o.dishes.map((d,i)=>'<div class="dl"><div class="dlr"><span>'+d.qty+' × '+esc(d.name)+'</span>'+(p.price?'<span>'+money(d.qty*d.price)+'</span>':'')+'</div>'+(p.rate?'<div class="srow">'+starsHTML(d,i)+'</div>':'')+'</div>').join("");
+}
+// A saved comment is final: it shows as plain text (no input box) and has no edit or delete
+function commentHTML(o){
+  if(o.comment) return '<div class="cmt"><span class="cl">Your comment</span><p>'+esc(o.comment)+'</p></div>';
+  return '<div class="cform"><textarea rows="2" maxlength="300" placeholder="Add a comment about your order" aria-label="Comment about your order">'+esc(DRAFT[o.id]||"")+'</textarea><div class="crow"><span class="chint">A saved comment can’t be edited or deleted.</span><button class="opt" data-cm="1">Save comment</button></div><div class="cstat" role="status"></div></div>';
+}
+function rateBlock(o){   // used on the live status page once the order is served
+  return '<div class="rate" data-o="'+o.id+'"><div class="rt2">Rate your order</div>'+dishRows(o,{rate:true})+'<div class="ccol">'+commentHTML(o)+'</div></div>';
+}
+function rateHint(o){
+  if(o.status!=="Served") return "";
+  const r=o.dishes.filter(d=>d.stars>0);
+  if(!r.length) return '<span class="torate">★ Rate your dishes</span>';
+  if(r.length<o.dishes.length) return '<span class="rated">★ Rated '+r.length+' of '+o.dishes.length+' dishes</span>';
+  return '<span class="rated">★ You rated '+(r.reduce((s,d)=>s+d.stars,0)/r.length).toFixed(1)+'</span>';
+}
+const DL_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>';
+function orderDetail(o){
+  const sv=o.status==="Served", cx=isX(o.status), a=o.addr;
+  const where=a?'Flat '+esc(a.flat)+', Wing '+esc(a.wing)+', '+esc(a.society):"";
+  return '<div class="odet">'+
+    (sv?'<p class="rh">Tap the stars to rate each dish.</p>':'')+
+    dishRows(o,{price:o.priced,rate:sv})+
+    '<div class="dlr tot"><span>Total</span><span>'+money(o.total)+'</span></div>'+
+    (sv?'<div class="ccol">'+commentHTML(o)+'</div>':'')+
+    '<div class="ometa">'+(where?'<div><span>'+(sv?'Delivered to':cx?'Address':'Delivering to')+'</span><b>'+where+'</b></div>':'')+
+      '<div><span>Payment</span><b>'+esc(o.payment||"Pay on delivery")+'</b></div>'+
+      (o.note?'<div><span>Your note</span><b>'+esc(o.note)+'</b></div>':'')+'</div>'+
+    (cx?'<p class="rh" style="margin-top:12px">This order was cancelled.</p>':'<button class="go sm" data-inv="'+o.id+'">'+DL_ICON+'Download invoice</button><div class="err" role="status"></div>')+
+  '</div>';
+}
+function orderCard(o){
+  const open=String(OPEN.id)===String(o.id), sv=o.status==="Served", cx=isX(o.status);
+  return '<div class="ocard glass'+(open?' open':'')+'" data-o="'+o.id+'">'+
+    '<button class="otap" data-toggle="'+o.id+'" aria-expanded="'+open+'">'+
+      '<span class="oh"><b>#'+o.id+'</b><span class="chip'+(sv?' ok':cx?' x':'')+'">'+esc(o.status)+'</span></span>'+
+      '<span class="os">'+esc(o.time)+'</span>'+
+      '<span class="oi1">'+o.dishes.map(x=>x.qty+' × '+esc(x.name)).join(", ")+'</span>'+
+      '<span class="otot"><b>'+money(o.total)+'</b><span class="rhint">'+rateHint(o)+'</span><i class="chev" aria-hidden="true"></i></span>'+
+    '</button>'+
+    (sv||cx?'':'<div class="ofoot"><button class="opt trkb" data-view="'+o.id+'">Track</button></div>')+
+    (open?orderDetail(o):'')+
+  '</div>';
+}
+function toggleOrder(id){
+  const prev=OPEN.id; OPEN.id=String(prev)===String(id)?null:String(id);
+  [prev,OPEN.id].forEach(x=>{
+    if(x==null||!ORD[x]) return;
+    const el=document.querySelector('#histList .ocard[data-o="'+x+'"]'); if(el) el.outerHTML=orderCard(ORD[x]);
+  });
+  if(OPEN.id!=null){ const el=document.querySelector('#histList .ocard[data-o="'+OPEN.id+'"]'); if(el){ el.scrollIntoView({block:"nearest"}); const t=el.querySelector(".otap"); if(t) t.focus({preventScroll:true}) } }
+  else if(prev!=null){ const t=document.querySelector('#histList .ocard[data-o="'+prev+'"] .otap'); if(t) t.focus({preventScroll:true}) }
+}
+function refreshHint(o){ document.querySelectorAll('#histList .ocard[data-o="'+o.id+'"] .rhint').forEach(el=>el.innerHTML=rateHint(o)) }
+function flash(el,t){ if(!el) return; el.textContent=t; clearTimeout(el._t); el._t=setTimeout(()=>{el.textContent=""},2200) }
+function syncOrdCache(){
+  const c=ls.get("ordCache"); if(!c||c.phone!==S.phone||!Array.isArray(c.orders)) return;
+  c.orders=c.orders.map(x=>ORD[x.id]&&ORD[x.id].total!==undefined?ORD[x.id]:x); ls.set("ordCache",c);
+}
+
+document.addEventListener("input",e=>{
+  const ta=e.target.closest&&e.target.closest(".cform textarea"); if(!ta) return;
+  const box=ta.closest("[data-o]"); if(box) DRAFT[box.dataset.o]=ta.value;
+});
+document.addEventListener("click",async e=>{
+  const st=e.target.closest(".st"), cm=e.target.closest("[data-cm]"); if(!st&&!cm) return;
+  const box=e.target.closest("[data-o]"), o=box&&ORD[box.dataset.o]; if(!o) return;
+  if(st){
+    const grp=st.parentElement, i=+grp.dataset.i, n=+st.dataset.s, prev=o.dishes[i].stars, ok=grp.parentElement.querySelector(".rok");
+    if(grp.dataset.busy||n===prev) return;
+    const paint=v=>grp.querySelectorAll(".st").forEach(b=>b.classList.toggle("on",+b.dataset.s<=v));
+    grp.dataset.busy="1"; o.dishes[i].stars=n; paint(n); refreshHint(o);   // shows instantly, undone if the save fails
+    try{
+      const d=await api(authBody({action:"rate",orderId:o.id,dish:o.dishes[i].name,stars:n}));
+      if(!d.ok) throw d.error;
+      flash(ok,"Saved"); syncOrdCache();
+    }catch(x){ o.dishes[i].stars=prev; paint(prev); refreshHint(o); flash(ok,msg(x,"Could not save. Try again.")); sessionLost(x) }
+    delete grp.dataset.busy;
+  }else{
+    const ta=box.querySelector(".cform textarea"), out=box.querySelector(".cstat"), c=ta?ta.value.trim().slice(0,300):"";
+    if(!ta) return;
+    if(!c){ out.textContent="Write a comment first."; return }
+    cm.disabled=true; out.textContent="Saving…";
+    try{
+      const d=await api(authBody({action:"comment",orderId:o.id,comment:c}));
+      if(!d.ok) throw d.error;
+      o.comment=c; delete DRAFT[o.id]; syncOrdCache();
+      box.querySelectorAll(".ccol").forEach(el=>el.innerHTML=commentHTML(o));   // now plain text, locked
+    }catch(x){
+      out.textContent=msg(x,"Could not save. Please try again."); cm.disabled=false; sessionLost(x);
+      if(/already saved/i.test(String(x))) loadHistory();
+    }
+  }
+});
+
+/* ---------- orders list (shows the saved list instantly, then refreshes quietly) ---------- */
+async function showHistory(mode){
+  if(!S.token) return startLogin(mode);
+  pane("history",mode,loadHistory);
+}
+function paintOrders(){
+  $("histList").innerHTML=ORDERS.length?ORDERS.map(o=>{ORD[o.id]=o;return orderCard(o)}).join(""):'<div class="empty glass">No orders yet. Your orders will appear here.</div>';
+  ordSig=JSON.stringify(ORDERS);
+}
+async function fetchOrders(){
+  const d=await api(authBody({action:"history"}));
+  if(!d.ok) throw d.error||"Could not load your orders.";
+  return d.orders;
+}
+function cacheOrders(list){ if(S.token) ls.set("ordCache",{phone:S.phone,orders:list}) }
+function prefetchOrders(){
+  if(!S.token||Date.now()-lastPre<30000) return; lastPre=Date.now();
+  const ph=S.phone;
+  fetchOrders().then(l=>{ if(S.phone===ph) cacheOrders(l) }).catch(()=>{});
+}
+async function loadHistory(){
+  const c=ls.get("ordCache"), cached=c&&c.phone===S.phone&&Array.isArray(c.orders)?c.orders:null;
+  if(cached){ ORDERS=cached; paintOrders() } else $("histList").innerHTML=SKEL;
+  try{
+    const fresh=await fetchOrders(); lastPre=Date.now(); cacheOrders(fresh);
+    if(cached&&JSON.stringify(fresh)===ordSig) return;                       // nothing changed: do not redraw
+    const f=document.activeElement; if(cached&&f&&f.closest&&f.closest("#histList .cform")) return;   // do not interrupt typing
+    ORDERS=fresh; paintOrders();
+  }catch(x){
+    const lost=sessionLost(x);
+    if(!cached||lost) $("histList").innerHTML='<div class="empty glass">'+esc(msg(x,"Could not load your orders."))+'</div>';
+  }
+}
+$("histList").addEventListener("click",e=>{
+  const v=e.target.closest("[data-view]"); if(v) return showTrack(+v.dataset.view,undefined,ORD[v.dataset.view]);   // paint the known status at once, live status follows
+  const iv=e.target.closest("[data-inv]"); if(iv) return downloadInvoice(iv,ORD[iv.dataset.inv]);
+  const t=e.target.closest("[data-toggle]"); if(t) toggleOrder(t.dataset.toggle);
+});
+
+/* ---------- invoice (drawn on a canvas, saved as a one-page PDF; no extra libraries) ---------- */
+async function downloadInvoice(btn,o){
+  if(!o) return;
+  const err=btn.nextElementSibling, label=btn.innerHTML; err.textContent="";
+  btn.disabled=true; btn.textContent="Preparing invoice…";
+  try{
+    const url=URL.createObjectURL(await invoicePdf(o)), a=document.createElement("a");
+    a.href=url; a.download="CurryKatha-Invoice-"+o.id+".pdf"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(x){ err.textContent="Could not create the invoice. Please try again." }
+  btn.disabled=false; btn.innerHTML=label;
+}
+function jpegToPdf(jpg,wPx,hPx,wPt,hPt){
+  const enc=new TextEncoder(), parts=[], offs=[]; let len=0;
+  const put=b=>{const u=typeof b==="string"?enc.encode(b):b; parts.push(u); len+=u.length};
+  const obj=(n,body)=>{offs[n]=len; put(n+" 0 obj\n"+body+"\nendobj\n")};
+  put("%PDF-1.4\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+wPt+" "+hPt+"] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
+  offs[4]=len; put("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+wPx+" /Height "+hPx+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>\nstream\n"); put(jpg); put("\nendstream\nendobj\n");
+  const draw="q "+wPt+" 0 0 "+hPt+" 0 0 cm /Im0 Do Q";
+  obj(5,"<< /Length "+draw.length+" >>\nstream\n"+draw+"\nendstream");
+  const xref=len; let x="xref\n0 6\n0000000000 65535 f \n";
+  for(let n=1;n<=5;n++) x+=String(offs[n]).padStart(10,"0")+" 00000 n \n";
+  put(x+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF");
+  return new Blob(parts,{type:"application/pdf"});
+}
+async function invoicePdf(o){
+  const F='system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', PW=595, M=40, R=PW-M, K=2, INK="#231812", MUTED="#7d6e63", ACC="#9a3412", priced=!!o.priced;
+  let H=842;
+  const paint=(c,draw)=>{
+    const T=(t,x,y,font,col,al)=>{ if(!draw) return; c.font=font; c.fillStyle=col; c.textAlign=al||"left"; c.textBaseline="alphabetic"; c.fillText(t,x,y) };
+    const Ln=(y,col)=>{ if(!draw) return; c.strokeStyle=col||"#ead9c3"; c.lineWidth=.8; c.beginPath(); c.moveTo(M,y); c.lineTo(R,y); c.stroke() };
+    const wrap=(t,font,w)=>{ c.font=font; const out=[]; String(t).split("\n").forEach(p=>{ let line=""; p.split(/\s+/).filter(Boolean).forEach(word=>{ const nx=line?line+" "+word:word; if(c.measureText(nx).width>w&&line){out.push(line);line=word}else line=nx }); out.push(line) }); return out };
+    if(draw){ c.fillStyle="#fff"; c.fillRect(0,0,PW,H); c.fillStyle="#fdebd3"; c.fillRect(0,0,PW,92) }
+    let y=46;
+    T("CurryKatha",M,y,"800 26px "+F,ACC); T("Invoice",R,y,"800 22px "+F,INK,"right");
+    T("Desi flavours. Homely food. Made with love.",M,y+19,"400 10.5px "+F,MUTED); T("Order #"+o.id,R,y+19,"600 12px "+F,MUTED,"right");
+    y=124; const top=y;
+    T("Billed to",M,y,"600 10.5px "+F,MUTED); y+=18;
+    T(o.name||"Customer",M,y,"800 14px "+F,INK); y+=17;
+    T("+91 "+S.phone,M,y,"400 12px "+F,INK); y+=16;
+    if(o.addr) wrap("Flat "+o.addr.flat+", Wing "+o.addr.wing+", "+o.addr.society,"400 12px "+F,250).forEach(l=>{ T(l,M,y,"400 12px "+F,INK); y+=15 });
+    let y2=top;
+    [["Invoice no.","#"+o.id],["Date",o.time],["Payment",o.payment||"Pay on delivery"],["Status",o.status]].forEach(r=>{ T(r[0],330,y2,"400 11.5px "+F,MUTED); T(String(r[1]),R,y2,"600 12px "+F,INK,"right"); y2+=18 });
+    y=Math.max(y,y2)+14;
+    const xq=priced?385:R-10, xr=470, xa=R-10, nameW=priced?290:380;
+    if(draw){ c.fillStyle="#fff3e2"; c.fillRect(M,y,R-M,26) }
+    T("Item",M+10,y+17,"800 11px "+F,ACC); T("Qty",xq,y+17,"800 11px "+F,ACC,"right");
+    if(priced){ T("Rate",xr,y+17,"800 11px "+F,ACC,"right"); T("Amount",xa,y+17,"800 11px "+F,ACC,"right") }
+    y+=26;
+    o.dishes.forEach(d=>{
+      const ls=wrap(d.name,"600 12.5px "+F,nameW);
+      ls.forEach((l,k)=>T(l,M+10,y+18+k*16,"600 12.5px "+F,INK));
+      T(String(d.qty),xq,y+18,"400 12.5px "+F,INK,"right");
+      if(priced){ T(money(d.price),xr,y+18,"400 12.5px "+F,INK,"right"); T(money(d.qty*d.price),xa,y+18,"600 12.5px "+F,INK,"right") }
+      y+=ls.length*16+13; Ln(y);
+    });
+    y+=28; T("Total",330,y,"800 15px "+F,INK); T(money(o.total),xa,y,"800 18px "+F,ACC,"right"); y+=10;
+    if(o.note){ y+=24; T("Note",M,y,"600 10.5px "+F,MUTED); y+=15; wrap(o.note,"400 12px "+F,R-M).forEach(l=>{ T(l,M,y,"400 12px "+F,INK); y+=15 }) }
+    if(!priced){ y+=22; wrap("Item prices were not saved for this older order, so only the order total is shown.","400 10.5px "+F,R-M).forEach(l=>{ T(l,M,y,"400 10.5px "+F,MUTED); y+=14 }) }
+    y+=26; Ln(y); y+=28;
+    T("Thank you for ordering with CurryKatha!",PW/2,y,"800 13px "+F,ACC,"center"); y+=19;
+    T("Questions about this order? Call 9423311908",PW/2,y,"400 11px "+F,MUTED,"center");
+    return y+44;
+  };
+  H=Math.max(842,Math.ceil(paint(document.createElement("canvas").getContext("2d"),false)));
+  const cv=document.createElement("canvas"); cv.width=PW*K; cv.height=H*K;
+  const c=cv.getContext("2d"); c.scale(K,K); paint(c,true);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.92));
+  if(!blob) throw new Error("render failed");
+  return jpegToPdf(new Uint8Array(await blob.arrayBuffer()),cv.width,cv.height,PW,H);
+}
+
+function startLogin(mode){S.mode="login";startPhone("Log in / Sign up",mode)}
+function resetTrack(sub){ $("hello").textContent="Hello!"; $("doneSub").textContent=sub; $("info").style.display="none"; $("steps").innerHTML=""; $("rateWrap").style.display="none"; $("done").querySelector(".back").style.visibility="" }
+function showTrack(id,mode,first){ pane("done",mode,()=>loadTrack(id,first)) }
+function paintTrack(d){
+  if(d.total!==undefined) ORD[d.id]=d;
+  const cx=isX(d.status), i=STEPS.findIndex(s=>s.toLowerCase()===String(d.status||"").trim().toLowerCase());
+  $("hello").textContent="Hello, "+d.name+"!"; $("doneSub").textContent=cx?"":SUB[STEPS[i]]||"";
+  $("info").style.display="block";
+  $("info").innerHTML='<div><span>Order</span><b>#'+esc(d.id)+'</b></div><div><span>Placed on</span><b>'+esc(d.time)+'</b></div><div><span>Payment</span><b>Pay on Delivery</b></div>'+(cx?'<div><span>Status</span><b style="color:#b91c1c">Cancelled</b></div>':'');
+  $("steps").innerHTML=cx
+    ?'<div class="cxl">'+icon("x")+'<div><b>Your order has been cancelled</b><span>We are sorry we could not serve you this time. Nothing needs to be paid. For any questions, call <a href="tel:9423311908">9423311908</a>.</span></div></div>'
+    :STEPS.map((x,n)=>'<div class="step '+(n<i?'done':n===i?'now':'')+'"><i>'+(n<=i?'✓':'')+'</i>'+x+'</div>').join("");
+}
+// Paints what is already known at once, then checks a small, fast "status" call every 2.5 s.
+// The full order is fetched only when needed (first visit, or served so the rating form can show).
+function loadTrack(id,first){
+  stopPoll(); const gen=trackGen; resetTrack("Loading your order…");
+  let rated=false, curD=null, busy=false;
+  if(first){ curD=first; paintTrack(first) }
+  const done=s=>s==="Served"||isX(s);
+  const tick=async needFull=>{
+    if(gen!==trackGen) return;
+    busy=true;
+    try{
+      if(!needFull){
+        const s=await api(authBody({action:"status",id:id}));
+        if(gen!==trackGen) return;
+        if(!s.ok) throw s.error||"Order not found.";
+        if(s.status!==curD.status){
+          if(s.status==="Served") needFull=true;                     // needs the dishes for the rating form
+          else { curD=Object.assign({},curD,{status:s.status}); paintTrack(curD) }
+        }
+      }
+      if(needFull){
+        const d=await api(authBody({action:"order",id:id}));
+        if(gen!==trackGen) return;
+        if(!d.ok) throw d.error||"Order not found.";
+        curD=d; paintTrack(d);
+        if(d.status==="Served"&&!rated){ rated=true; $("rateWrap").innerHTML=rateBlock(d); $("rateWrap").style.display="block" }
+      }
+    }catch(x){
+      if(gen!==trackGen) return;
+      if(sessionLost(x)){ $("doneSub").textContent="Please log in again to see this order."; return }
+      if(!curD) $("doneSub").textContent=msg(x,"Could not load status. Retrying…");
+    }
+    busy=false;
+    if(gen!==trackGen||(curD&&done(curD.status)&&(rated||isX(curD.status)))) return;
+    poll=setTimeout(()=>tick(!curD||(curD.status==="Served"&&!rated)),document.hidden?15000:2500);
+  };
+  pollNow=()=>{ if(gen===trackGen&&!busy){ clearTimeout(poll); tick(!curD) } };
+  tick(!curD||curD.status==="Served");
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&pollNow) pollNow() });   // back in the app on the status page: check right away
+
+render(); loadMenu();
+setInterval(()=>{ if(!document.hidden&&$("sheet").style.display!=="block") loadMenu() },5000);   // availability / ratings show up within seconds
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) loadMenu() });
+window.addEventListener("online",loadMenu);
+if(A&&A.token) loadMe();
+</script>
+</body>
+</html>
