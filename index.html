@@ -366,7 +366,11 @@ const icon=n=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentCo
 document.querySelectorAll("[data-ic]").forEach(el=>el.insertAdjacentHTML("afterbegin",icon(el.dataset.ic)));
 let toastT; function toast(t){const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),3200)}
 
+// the sheet can hand back "TRUE"/"4.5" as text: normalise so sorting and availability always work
+const isOn=v=>v===true||v===1||/^(true|1|yes|y)$/i.test(String(v).trim());
+const normItem=m=>Object.assign({},m,{avail:m.avail===undefined||m.avail===""?true:isOn(m.avail),rating:Number(m.rating)||0,count:Number(m.count)||0});
 let MENU=ls.get("menuCache");
+if(Array.isArray(MENU)) MENU=MENU.map(normItem);
 if(!Array.isArray(MENU)||!MENU.length) MENU=SEED.map(s=>({cat:s[0],name:s[1],desc:s[2],veg:s[3],opts:[["",s[4]]],avail:true,rating:0,count:0}));
 let tab="home",vf="",poll,A=ls.get("ck_auth");
 const sub={dessbev:"Desserts",specials:"Combos"}, cart={}, ORD={}, S={phone:"",token:"",customer:null,addr:null,items:[],mode:"checkout",edit:-1};
@@ -383,16 +387,17 @@ const saveCart=()=>ls.set("ck_cart",cart);
 let menuBusy=false, menuSig="";
 async function loadMenu(){
   if(menuBusy) return; menuBusy=true;
+  const ac=new AbortController(), to=setTimeout(()=>ac.abort(),8000);   // a hung request must never block later refreshes
   try{
-    const d=await (await fetch(ORDER_URL+"?action=menu&t="+Date.now(),{cache:"no-store"})).json();
+    const d=await (await fetch(ORDER_URL+"?action=menu&t="+Date.now(),{cache:"no-store",signal:ac.signal})).json();
     if(!Array.isArray(d.menu)||!d.menu.length) return;
     const sig=JSON.stringify(d.menu); if(sig===menuSig) return;   // nothing changed: do not redraw
-    menuSig=sig; MENU=d.menu; ls.set("menuCache",MENU);
+    menuSig=sig; MENU=d.menu.map(normItem); ls.set("menuCache",MENU);
     let gone=0;
     Object.keys(cart).forEach(k=>{const i=MENU.find(m=>m.name===k); if(!i||!i.avail){delete cart[k];gone++} else cart[k].price=i.opts[0][1]});   // keep cart prices in step with the menu
     if(gone) toast(gone===1?"1 item in your cart is no longer available and was removed.":gone+" items in your cart are no longer available and were removed.");
     render();
-  }catch(e){} finally{menuBusy=false}
+  }catch(e){} finally{clearTimeout(to);menuBusy=false}
 }
 function card(i,idx){
   const q=cart[i.name]?.qty||0, off=!i.avail;
