@@ -417,10 +417,10 @@ function render(){
   $("vtLabel").textContent=vf==="veg"?"Showing veg only":vf==="nonveg"?"Showing non-veg only":"Showing all dishes";
   const cats=q||tab==="home"?CATS:tab==="snacks"?["Snacks"]:[sub[tab]];
   let html="";
-  cats.forEach(c=>{
-    const items=MENU.map((i,idx)=>[i,idx]).filter(([i])=>i.cat===c&&(!q||(i.name+" "+i.desc).toLowerCase().includes(q))&&(!showV||!vf||(vf==="veg")===i.veg)).sort(cmp);
-    if(items.length) html+=(q||tab==="home"?'<div class="sec">'+c+'</div>':"")+items.map(([i,idx])=>card(i,idx)).join("");
-  });
+  const groups=cats.map((c,ci)=>({c,ci,items:MENU.map((i,idx)=>[i,idx]).filter(([i])=>i.cat===c&&(!q||(i.name+" "+i.desc).toLowerCase().includes(q))&&(!showV||!vf||(vf==="veg")===i.veg)).sort(cmp)}))
+    .filter(g=>g.items.length)
+    .sort((a,b)=>(b.items.some(([i])=>i.avail)-a.items.some(([i])=>i.avail))||(a.ci-b.ci));   // sections where every dish is unavailable go to the very end
+  groups.forEach(g=>{ html+=(q||tab==="home"?'<div class="sec">'+g.c+'</div>':"")+g.items.map(([i,idx])=>card(i,idx)).join(""); });
   $("menu").innerHTML=html||'<div class="empty glass">'+(q?"No dishes match your search.":"No dishes here yet.")+'</div>';
   const its=Object.values(cart), n=its.reduce((s,x)=>s+x.qty,0), t=its.reduce((s,x)=>s+x.qty*x.price,0);
   $("bar").style.display=n?"block":"none";
