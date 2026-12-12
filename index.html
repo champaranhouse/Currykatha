@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="CurryKatha">
 <meta name="format-detection" content="telephone=no">
-<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://api.currykatha.workers.dev">
 <style>
 :root{--bg:#faf6f0;--surface:#fff;--ink:#231812;--muted:#7d6e63;--accent:#c2410c;--accent2:#9a3412;--tint:rgba(194,65,12,.1);--line:rgba(35,24,18,.09);--font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--navh:64px}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -332,7 +332,7 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);
 </div></div>
 
 <script>
-const ORDER_URL="https://script.google.com/macros/s/AKfycbyLG6eQL4soz_gnF35ZqMDClck5dizanmLZr9U81zM60Q5yTwjG55O-b6coQ3Bvdfq5fg/exec";
+const ORDER_URL="https://api.currykatha.workers.dev";
 const CATS=["Main Course","Snacks","Desserts","Beverages","Combos","Thalis"];
 const SUBS={dessbev:["Desserts","Beverages"],specials:["Combos","Thalis"]};
 const STEPS=["Placed","Confirmed","Being prepared","Out for delivery","Served"];
@@ -1002,7 +1002,7 @@ function loadTrack(id,first){
     }
     busy=false;
     if(gen!==trackGen||(curD&&done(curD.status)&&(rated||isX(curD.status)))) return;
-    poll=setTimeout(()=>tick(!curD||(curD.status==="Served"&&!rated)),document.hidden?15000:2500);
+    poll=setTimeout(()=>tick(!curD||(curD.status==="Served"&&!rated)),document.hidden?15000:1000);
   };
   pollNow=()=>{ if(gen===trackGen&&!busy){ clearTimeout(poll); tick(!curD) } };
   tick(!curD||curD.status==="Served");
@@ -1010,7 +1010,16 @@ function loadTrack(id,first){
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&pollNow) pollNow() });   // back in the app on the status page: check right away
 
 render(); loadMenu();
-setInterval(()=>{ if(!document.hidden&&$("sheet").style.display!=="block") loadMenu() },5000);   // availability / ratings show up within seconds
+// every second: ask the server for its change counter (one tiny request) and reload the menu only when it moved
+let menuVer=null, menuDirty=false, lastMenu=0;
+setInterval(async()=>{
+  if(document.hidden||$("sheet").style.display==="block") return;
+  try{
+    const d=await (await fetch(ORDER_URL+"?action=ver&t="+Date.now(),{cache:"no-store"})).json();
+    if(typeof d.v==="number"){ if(d.v!==menuVer){menuVer=d.v;menuDirty=true} } else menuDirty=true;
+  }catch(e){ return }
+  if(menuDirty||Date.now()-lastMenu>30000){ if(!menuBusy){ menuDirty=false; lastMenu=Date.now(); loadMenu() } }
+},1000);   // availability / ratings show up within seconds
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) loadMenu() });
 window.addEventListener("online",loadMenu);
 if(A&&A.token) loadMe();
